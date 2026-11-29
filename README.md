@@ -11,7 +11,11 @@
 [![HTMX](https://img.shields.io/badge/HTMX-3366CC?style=for-the-badge&logo=htmx&logoColor=white)](https://htmx.org/)
 [![uv](https://img.shields.io/badge/uv-DE5FE9?style=for-the-badge&logo=astral&logoColor=white)](https://docs.astral.sh/uv/)
 
-[Features](#-key-capabilities) · [Architecture](#-architecture) · [Database Engineering](#-advanced-mysql-engineering) · [Quick Start](#-installation--setup) · [Testing](#-testing)
+[Features](#-key-capabilities) · [Screenshots](#-screenshots) · [Architecture](#-architecture) · [Database Engineering](#-advanced-mysql-engineering) · [Quick Start](#-installation--setup) · [Testing](#-testing)
+
+<br />
+
+<img src="docs/images/dashaboard_hub.png" alt="Dashboard Hub" width="100%" />
 
 </div>
 
@@ -28,6 +32,22 @@
 | **📈 Forensic Analytics (`/analytics`)** | `pandas`-computed mean/median resolution times, department workload `groupby` charts, custody-risk anomaly flags, and an interactive **Leaflet.js** crime-scene map. |
 | **🛡️ Security & RBAC** | `bcrypt` password hashing, HMAC-SHA256 JWTs in `HttpOnly` cookies (+ `Bearer` API), CSRF origin/fetch-metadata middleware, and role-based permissions. |
 | **📤 CSV Data Exports** | One-click streaming CSV exports for cases (`/export/cases`), evidence (`/export/evidence`), and audit logs (`/export/audit`). |
+
+---
+
+## 📸 Screenshots
+
+| Dossiers & Cases | Evidence Locker & Custody |
+| :---: | :---: |
+| <img src="docs/images/dossiers_and_cases.png" alt="Dossiers and Cases" width="100%" /> | <img src="docs/images/evidence_locker.png" alt="Evidence Locker" width="100%" /> |
+| **User Accounts (Admin RBAC)** | **Secure Sign-In (`HttpOnly` JWT)** |
+| <img src="docs/images/user_accounts.png" alt="User Accounts" width="100%" /> | <img src="docs/images/login_page.png" alt="Login Page" width="100%" /> |
+
+<details>
+<summary>🔄 View Atomic Custody Transfer Workflow Diagram</summary>
+<br />
+<img src="docs/images/custody-workflow.svg" alt="Atomic Custody Transfer Workflow" width="100%" />
+</details>
 
 ---
 
@@ -56,6 +76,12 @@ This project shifts relational complexity and transaction safety directly into t
 | **Stored Procedure** | `sp_transfer_custody` | Atomically inserts handover history into `evidence_custody` and updates `evidence` status/location inside `START TRANSACTION` / `COMMIT` / `ROLLBACK`. |
 | **Audit Triggers** | `trg_case_update`, `trg_evidence_update` | Uses NULL-safe equality (`<=>`) to automatically log state, priority, investigator, seal, and location changes to `audit_logs`. |
 
+<details>
+<summary>🗺️ View 20-Table MySQL ER Schema Diagram</summary>
+<br />
+<img src="docs/images/database-schema.svg" alt="MySQL Relational Schema" width="100%" />
+</details>
+
 ---
 
 ## 📂 Project Structure
@@ -70,6 +96,8 @@ This project shifts relational complexity and transaction safety directly into t
 ├── database/
 │   ├── schema.sql       # 20 normalized InnoDB tables
 │   └── seed.sql         # Initial roles, departments, evidence types & demo users
+├── docs/
+│   └── images/          # Tracked UI screenshots & architecture/ER diagrams
 ├── static/
 │   ├── icon.svg         # Custom forensic shield favicon
 │   └── uploads/         # Uploaded case documents
