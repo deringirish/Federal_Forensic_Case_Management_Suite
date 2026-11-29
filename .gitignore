@@ -9,8 +9,9 @@ __pycache__/
 .env
 .env.local
 
-# Local checklist
+# Local checklist & showcase
 CHECKLIST.md
+project_showcase/
 
 # Uploads (keep .gitkeep)
 static/uploads/*

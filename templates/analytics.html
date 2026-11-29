@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Forensic Analytics — Forensic Custody Hub{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<div class="space-y-8">
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div>
+      <h1 class="text-2xl font-black text-slate-900 tracking-tight">Forensic Data Analytics</h1>
+      <p class="text-slate-500 text-xs mt-1 font-medium uppercase tracking-wider">
+        Pandas Operational Metrics, Custody Risk Flags &amp; Geospatial Hotspots
+      </p>
+    </div>
+    <a href="/export/cases" class="px-4 py-2.5 bg-white border border-slate-200 hover:border-indigo-300 text-slate-700 font-bold rounded-2xl text-xs flex items-center gap-2">
+      <i data-lucide="download" class="w-4 h-4"></i>
+      <span>Download Case Dataset (CSV)</span>
+    </a>
+  </div>
+
+  <!-- Analytics KPI Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
+    <div class="bg-gradient-to-br from-emerald-500 to-emerald-600 p-5 rounded-3xl text-white shadow-lg shadow-emerald-500/10">
+      <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100 block">Case Closure Rate</span>
+      <span class="text-3xl font-black mt-1 block">{{ closure_rate }}%</span>
+      <span class="text-[10px] text-emerald-100 mt-1 block">{{ closed_cases }} of {{ total_cases }} dossiers closed</span>
+    </div>
+
+    <div class="bg-white border border-slate-200 p-5 rounded-3xl shadow-sm">
+      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Mean Resolution</span>
+      <span class="text-3xl font-black text-slate-900 mt-1 block">{{ avg_resolution_days }}d</span>
+      <span class="text-[10px] text-slate-400 mt-1 block">Average days to close</span>
+    </div>
+
+    <div class="bg-white border border-slate-200 p-5 rounded-3xl shadow-sm">
+      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Median Resolution</span>
+      <span class="text-3xl font-black text-slate-900 mt-1 block">{{ median_resolution_days }}d</span>
+      <span class="text-[10px] text-slate-400 mt-1 block">Outlier-resistant median</span>
+    </div>
+
+    <div class="bg-white border border-slate-200 p-5 rounded-3xl shadow-sm">
+      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Lab Reports Filed</span>
+      <span class="text-3xl font-black text-slate-900 mt-1 block">{{ total_lab_reports }}</span>
+      <span class="text-[10px] text-slate-400 mt-1 block">Forensic assays recorded</span>
+    </div>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm space-y-4">
+      <div>
+        <h3 class="font-bold text-slate-900 text-sm">Department Workload (Open vs. Closed)</h3>
+        <p class="text-slate-400 text-[10px] font-medium uppercase mt-0.5">Aggregated via pandas groupby</p>
+      </div>
+      <div class="h-64 w-full">
+        {% if dept_labels %}
+        <canvas id="deptWorkloadChart"></canvas>
+        {% else %}
+        <div class="h-full flex items-center justify-center text-slate-400 text-xs">No department data available.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm space-y-4">
+      <div>
+        <h3 class="font-bold text-slate-900 text-sm">Crime Classification Breakdown</h3>
+        <p class="text-slate-400 text-[10px] font-medium uppercase mt-0.5">Distribution across active &amp; closed dossiers</p>
+      </div>
+      <div class="h-64 w-full">
+        {% if crime_type_labels %}
+        <canvas id="crimeTypeChart"></canvas>
+        {% else %}
+        <div class="h-full flex items-center justify-center text-slate-400 text-xs">No classification data available.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Geospatial Crime Scene Map & Custody Anomaly Table -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm space-y-4">
+      <div>
+        <h3 class="font-bold text-slate-900 text-sm">Geospatial Crime Scene Hotspots</h3>
+        <p class="text-slate-400 text-[10px] font-medium uppercase mt-0.5">Interactive Leaflet map of geolocated scenes ({{ scene_points | length }})</p>
+      </div>
+      <div id="crime-scene-map" class="h-72 w-full rounded-2xl border border-slate-200 z-0"></div>
+    </div>
+
+    <div class="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm space-y-4">
+      <div>
+        <h3 class="font-bold text-slate-900 text-sm">Custody Chain Risk &amp; Anomaly Flags</h3>
+        <p class="text-slate-400 text-[10px] font-medium uppercase mt-0.5">Unsealed assets or high transfer frequency (&ge; 3 handovers)</p>
+      </div>
+      {% if not custody_anomalies %}
+      <div class="py-16 text-center text-emerald-600 bg-emerald-50/50 border border-emerald-100 rounded-2xl text-xs font-bold">
+        All logged evidence items are sealed with normal custody frequency.
+      </div>
+      {% else %}
+      <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+        {% for item in custody_anomalies %}
+        <a href="/evidence?q={{ item.barcode }}" class="block p-3.5 bg-slate-50 hover:bg-amber-50/40 border border-slate-200 rounded-2xl text-xs transition-all">
+          <div class="flex justify-between items-center gap-2">
+            <span class="font-mono font-bold text-indigo-600">{{ item.barcode }}</span>
+            <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold
+              {% if item.risk_flag == 'Unsealed Asset' %}bg-red-100 text-red-700
+              {% else %}bg-amber-100 text-amber-800{% endif %}">
+              {{ item.risk_flag }} ({{ item.transfer_count }}x)
+            </span>
+          </div>
+          <p class="text-slate-600 text-[11px] truncate mt-1">{{ item.description }}</p>
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (window.Chart) {
+      const deptCtx = document.getElementById('deptWorkloadChart');
+      if (deptCtx) {
+        new Chart(deptCtx, {
+          type: 'bar',
+          data: {
+            labels: {{ dept_labels | tojson }},
+            datasets: [
+              { label: 'Open / Active', data: {{ dept_open_counts | tojson }}, backgroundColor: '#6366f1', borderRadius: 6 },
+              { label: 'Closed', data: {{ dept_closed_counts | tojson }}, backgroundColor: '#10b981', borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { stacked: true, grid: { display: false } },
+              y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+            }
+          }
+        });
+      }
+
+      const ctCtx = document.getElementById('crimeTypeChart');
+      if (ctCtx) {
+        new Chart(ctCtx, {
+          type: 'doughnut',
+          data: {
+            labels: {{ crime_type_labels | tojson }},
+            datasets: [{
+              data: {{ crime_type_counts | tojson }},
+              backgroundColor: ['#6366f1', '#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6']
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } } }
+          }
+        });
+      }
+    }
+
+    if (window.L) {
+      const points = {{ scene_points | tojson }};
+      const center = points.length > 0 ? [points[0].lat, points[0].lng] : [40.7128, -74.0060];
+      const map = L.map('crime-scene-map').setView(center, points.length > 0 ? 11 : 4);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map);
+
+      points.forEach((p) => {
+        const color = p.priority === 'Critical' ? '#ef4444' : (p.priority === 'High' ? '#f97316' : '#6366f1');
+        L.circleMarker([p.lat, p.lng], {
+          radius: 8,
+          fillColor: color,
+          color: '#ffffff',
+          weight: 2,
+          fillOpacity: 0.9
+        })
+          .addTo(map)
+          .bindPopup(`<strong>${p.case_number}</strong><br/>${p.title}<br/><a href="/cases/${p.case_id}">Open Dossier &rarr;</a>`);
+      });
+    }
+  });
+</script>
+{% endblock %}

@@ -61,7 +61,7 @@ def test_login_and_authenticated_pages(client):
     assert good.status_code == 303
     assert "fms_session" in good.cookies
 
-    for path in ["/dashboard", "/cases", "/evidence", "/users", "/export/cases", "/export/evidence", "/export/audit"]:
+    for path in ["/dashboard", "/cases", "/evidence", "/users", "/analytics", "/export/cases", "/export/evidence", "/export/audit"]:
         r = client.get(path, cookies=good.cookies)
         assert r.status_code == 200, f"Failed on {path}"
 

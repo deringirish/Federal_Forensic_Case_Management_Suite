@@ -9,6 +9,7 @@ from fastapi import APIRouter, Request, Depends, Form, UploadFile, File, HTTPExc
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from app.db import query, get, run_db, log_action, log_timeline, resolve_current_custodian, create_notification
+from app.analytics import compute_forensic_analytics
 import app.db as db_module
 from app.auth import (
     COOKIE_NAME,
@@ -133,6 +134,15 @@ def dashboard_page(request: Request, user: Optional[dict] = Depends(get_optional
         "cases": cases[:6],
     })
     return templates.TemplateResponse(request, "dashboard.html", ctx)
+
+
+@router.get("/analytics", response_class=HTMLResponse)
+def analytics_page(request: Request, user: Optional[dict] = Depends(get_optional_web_user)):
+    if not user:
+        return RedirectResponse(url="/login", status_code=302)
+    ctx = _base_context(request, user, "analytics")
+    ctx.update(compute_forensic_analytics())
+    return templates.TemplateResponse(request, "analytics.html", ctx)
 
 
 @router.get("/search", response_class=HTMLResponse)
