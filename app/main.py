@@ -3,7 +3,9 @@ import base64
 import datetime
 import random
 from typing import Optional
+from urllib.parse import urlparse
 from fastapi import FastAPI, HTTPException, Request, Depends
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from app.db import init_database, query, get, run_db, log_action, log_timeline
@@ -25,6 +27,24 @@ os.makedirs(UPLOADS_DIR, exist_ok=True)
 app = FastAPI(title="Federal Forensic Case Management Suite")
 app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
 app.include_router(web_router)
+
+
+@app.middleware("http")
+async def csrf_origin_guard(request: Request, call_next):
+    """Block cross-site state-changing requests authenticated via session cookie."""
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.cookies.get("fms_session"):
+        if not request.headers.get("authorization", "").startswith("Bearer "):
+            sec_fetch_site = request.headers.get("sec-fetch-site", "").lower()
+            if sec_fetch_site == "cross-site":
+                return JSONResponse({"detail": "Cross-site request blocked (CSRF protection)"}, status_code=403)
+
+            origin = request.headers.get("origin") or request.headers.get("referer")
+            if origin:
+                req_host = request.headers.get("host", "")
+                origin_host = urlparse(origin).netloc
+                if origin_host and req_host and origin_host != req_host:
+                    return JSONResponse({"detail": "Origin mismatch blocked (CSRF protection)"}, status_code=403)
+    return await call_next(request)
 
 
 @app.on_event("startup")
