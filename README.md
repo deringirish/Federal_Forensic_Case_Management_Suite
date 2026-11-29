@@ -6,10 +6,11 @@ A secure, pure-Python **Laboratory Operations and Chain-of-Custody Management** 
 
 ## Technical Architecture
 
-* **Backend & Web Server**: Python FastAPI + Uvicorn (`app/main.py`, `app/web.py`, `app/auth.py`)
-* **Frontend**: Server-rendered Jinja2 templates + HTMX (partial DOM swaps without page reloads) + Alpine.js (lightweight UI state) + Tailwind CSS + Chart.js
+* **Backend & Web Server**: Python FastAPI + Uvicorn (`app/main.py`, `app/web.py`, `app/auth.py`, `app/analytics.py`)
+* **Frontend**: Server-rendered Jinja2 templates + HTMX (partial DOM swaps without page reloads) + Alpine.js (lightweight UI state) + Tailwind CSS + Chart.js + Leaflet.js
+* **Data Analysis**: `pandas` (`app/analytics.py`) for case resolution metrics, department workload aggregations, custody-risk flags, and geospatial crime-scene mapping
 * **Database**: MySQL (`mysql-connector-python` connection pool)
-* **Security**: `bcrypt` password hashing + HMAC-SHA256 JWTs stored in `HttpOnly` cookies (and `Authorization: Bearer` for JSON `/api/*` endpoints) + Admin RBAC
+* **Security**: `bcrypt` password hashing, HMAC-SHA256 JWTs in `HttpOnly` cookies (plus `Authorization: Bearer` for `/api/*`), CSRF origin guard middleware, and role-based permissions (Admin/Investigator/Analyst)
 
 ---
 
@@ -25,10 +26,11 @@ A secure, pure-Python **Laboratory Operations and Chain-of-Custody Management** 
 
 ```text
 ├── app/
+│   ├── analytics.py     # pandas-powered resolution, workload, risk & geo analytics
 │   ├── auth.py          # Password hashing, JWT, HttpOnly cookie & Bearer auth, RBAC
 │   ├── db.py            # MySQL pool, schema/seed bootstrap, view, SP, triggers
-│   ├── main.py          # FastAPI app, static mount, JSON /api/* endpoints
-│   └── web.py           # Jinja2 page routes & HTMX partial endpoints
+│   ├── main.py          # FastAPI app, CSRF middleware, static mount, JSON /api/*
+│   └── web.py           # Jinja2 pages, HTMX partials, lab reports, CSV exports
 ├── database/
 │   ├── schema.sql       # 20 normalized InnoDB tables
 │   └── seed.sql         # Initial roles, departments, evidence types & demo users
@@ -36,6 +38,7 @@ A secure, pure-Python **Laboratory Operations and Chain-of-Custody Management** 
 │   ├── icon.svg
 │   └── uploads/
 ├── templates/           # Jinja2 pages & HTMX partials
+├── tests/               # pytest + httpx test suite
 ├── pyproject.toml       # uv project & dependencies
 └── uv.lock              # Locked dependency graph
 ```
@@ -54,7 +57,11 @@ A secure, pure-Python **Laboratory Operations and Chain-of-Custody Management** 
    ```bash
    uv sync
    ```
-4. **Run the Application**:
+4. **Run Tests**:
+   ```bash
+   uv run pytest -v
+   ```
+5. **Run the Application**:
    ```bash
    uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
    ```
