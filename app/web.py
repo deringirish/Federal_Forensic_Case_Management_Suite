@@ -652,7 +652,9 @@ def transfer_custody_web(
     if custody:
         log_action(op_id, "TRANSFER_EVIDENCE", "evidence_custody", custody["custody_id"])
     log_timeline(item["case_id"], op_id, "Custody Transferred", f"Evidence {item['barcode']} handed over to User ID {to_user}. Location: {location}")
-    return custody_drawer_partial(request, evidence_id, user)
+    resp = custody_drawer_partial(request, evidence_id, user)
+    resp.headers["HX-Trigger"] = "evidenceUpdated"
+    return resp
 
 
 @router.post("/evidence/{evidence_id}/seal", response_class=HTMLResponse)
@@ -664,7 +666,9 @@ def toggle_seal_web(request: Request, evidence_id: int, user: Optional[dict] = D
     new_seal = 0 if item["is_sealed"] else 1
     run_db("UPDATE evidence SET is_sealed = %s WHERE evidence_id = %s", [new_seal, evidence_id])
     log_action(user["user_id"], "UPDATE_EVIDENCE", "evidence", evidence_id)
-    return custody_drawer_partial(request, evidence_id, user)
+    resp = custody_drawer_partial(request, evidence_id, user)
+    resp.headers["HX-Trigger"] = "evidenceUpdated"
+    return resp
 
 
 @router.post("/evidence/{evidence_id}/update", response_class=HTMLResponse)
@@ -687,7 +691,9 @@ def update_evidence_web(
     log_action(user["user_id"], "UPDATE_EVIDENCE", "evidence", evidence_id)
     if current_status != item["current_status"]:
         log_timeline(item["case_id"], user["user_id"], "Evidence Status Change", f"Evidence {item['barcode']} status updated to {current_status}")
-    return custody_drawer_partial(request, evidence_id, user)
+    resp = custody_drawer_partial(request, evidence_id, user)
+    resp.headers["HX-Trigger"] = "evidenceUpdated"
+    return resp
 
 
 @router.delete("/evidence/{evidence_id}", response_class=HTMLResponse)

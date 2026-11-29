@@ -51,7 +51,7 @@
   </form>
 
   <!-- Evidence List -->
-  <div id="evidence-list">
+  <div id="evidence-list" hx-get="/evidence/list" hx-trigger="evidenceUpdated from:body">
     {% include "partials/evidence_list.html" %}
   </div>
 
