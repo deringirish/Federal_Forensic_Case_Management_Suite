@@ -665,6 +665,29 @@ def toggle_seal_web(request: Request, evidence_id: int, user: Optional[dict] = D
     return custody_drawer_partial(request, evidence_id, user)
 
 
+@router.post("/evidence/{evidence_id}/update", response_class=HTMLResponse)
+def update_evidence_web(
+    request: Request,
+    evidence_id: int,
+    description: str = Form(...),
+    storage_location: str = Form(...),
+    current_status: str = Form(...),
+    user: Optional[dict] = Depends(get_optional_web_user),
+):
+    _require_web_user(user)
+    item = get("SELECT * FROM evidence WHERE evidence_id = %s", [evidence_id])
+    if not item:
+        raise HTTPException(status_code=404, detail="Evidence item not found")
+    run_db(
+        "UPDATE evidence SET description = %s, storage_location = %s, current_status = %s WHERE evidence_id = %s",
+        [description, storage_location, current_status, evidence_id],
+    )
+    log_action(user["user_id"], "UPDATE_EVIDENCE", "evidence", evidence_id)
+    if current_status != item["current_status"]:
+        log_timeline(item["case_id"], user["user_id"], "Evidence Status Change", f"Evidence {item['barcode']} status updated to {current_status}")
+    return custody_drawer_partial(request, evidence_id, user)
+
+
 @router.delete("/evidence/{evidence_id}", response_class=HTMLResponse)
 def delete_evidence_web(request: Request, evidence_id: int, case_id: Optional[int] = None, user: Optional[dict] = Depends(get_optional_web_user)):
     _require_web_user(user)
