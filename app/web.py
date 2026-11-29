@@ -350,6 +350,9 @@ def update_case_web(
         raise HTTPException(status_code=404, detail="Case not found")
     closed_date = existing["closed_date"]
     if status == "Closed" and existing["status"] != "Closed":
+        unsealed = get("SELECT COUNT(*) AS cnt FROM evidence WHERE case_id = %s AND is_sealed = 0", [case_id])
+        if unsealed and unsealed["cnt"] > 0:
+            raise HTTPException(status_code=400, detail="Cannot close case while unsealed evidence items remain.")
         closed_date = datetime.datetime.now(datetime.timezone.utc).isoformat()
     elif status != "Closed":
         closed_date = None
@@ -643,6 +646,8 @@ def transfer_custody_web(
     item = get("SELECT * FROM evidence WHERE evidence_id = %s", [evidence_id])
     if not item:
         raise HTTPException(status_code=404, detail="Evidence item not found")
+    if not item.get("is_sealed"):
+        raise HTTPException(status_code=400, detail="Evidence must be tamper-sealed before custody transfer.")
     op_id = user["user_id"]
     from_user_id = resolve_current_custodian(evidence_id, op_id)
     run_db(

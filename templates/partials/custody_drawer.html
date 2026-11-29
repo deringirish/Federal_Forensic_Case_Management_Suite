@@ -49,6 +49,11 @@
   <form hx-post="/evidence/{{ item.evidence_id }}/transfer" hx-target="#custody-drawer-body"
     class="p-4 border border-indigo-100 bg-indigo-50/30 rounded-2xl space-y-3">
     <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider">Execute Custody Transfer</h4>
+    {% if not item.is_sealed %}
+    <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] font-semibold text-amber-800">
+      Item is currently <strong>Unsealed</strong>. Apply tamper-evident seal above before transferring custody.
+    </div>
+    {% endif %}
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
       <div>
         <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Receiving Officer</label>
@@ -74,7 +79,8 @@
       <input type="text" name="remarks" placeholder="Optional chain-of-custody notes"
         class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium" />
     </div>
-    <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold cursor-pointer">
+    <button type="submit" {% if not item.is_sealed %}disabled{% endif %}
+      class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-300 disabled:cursor-not-allowed text-white rounded-xl text-xs font-bold cursor-pointer">
       Record Atomic Custody Transfer
     </button>
   </form>
