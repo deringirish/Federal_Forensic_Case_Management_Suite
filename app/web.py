@@ -1,10 +1,12 @@
 import os
+import io
+import csv
 import time
 import random
 import datetime
 from typing import Optional
 from fastapi import APIRouter, Request, Depends, Form, UploadFile, File, HTTPException
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from app.db import query, get, run_db, log_action, log_timeline
 import app.db as db_module
@@ -698,6 +700,45 @@ def delete_evidence_web(request: Request, evidence_id: int, case_id: Optional[in
     if case_id:
         return templates.TemplateResponse(request, "partials/case_evidence.html", _case_detail_context(request, case_id, user, "evidence"))
     return templates.TemplateResponse(request, "partials/evidence_list.html", {"request": request, "evidence_list": _get_filtered_evidence()})
+
+
+def _csv_response(rows: list, filename: str) -> StreamingResponse:
+    buf = io.StringIO()
+    if rows:
+        writer = csv.DictWriter(buf, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
+    else:
+        buf.write("No records\n")
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/export/cases")
+def export_cases_csv(user: Optional[dict] = Depends(get_optional_web_user)):
+    _require_web_user(user)
+    rows = query("SELECT * FROM v_case_summaries ORDER BY case_id DESC")
+    log_action(user["user_id"], "EXPORT_CASES_CSV", "cases", 0)
+    return _csv_response(rows, "forensic_cases.csv")
+
+
+@router.get("/export/evidence")
+def export_evidence_csv(user: Optional[dict] = Depends(get_optional_web_user)):
+    _require_web_user(user)
+    rows = _get_filtered_evidence()
+    log_action(user["user_id"], "EXPORT_EVIDENCE_CSV", "evidence", 0)
+    return _csv_response(rows, "forensic_evidence.csv")
+
+
+@router.get("/export/audit")
+def export_audit_csv(user: Optional[dict] = Depends(get_optional_web_user)):
+    _require_web_user(user)
+    rows = query("SELECT * FROM audit_logs ORDER BY log_id DESC LIMIT 500")
+    return _csv_response(rows, "forensic_audit_logs.csv")
 
 
 # --- USERS ---

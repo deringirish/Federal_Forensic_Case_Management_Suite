@@ -9,11 +9,17 @@
       <h1 class="text-2xl font-black text-slate-900 tracking-tight">Active Case Portfolios</h1>
       <p class="text-slate-500 text-xs mt-1 font-medium uppercase tracking-wider">Secured Investigative Files &amp; Catalogs</p>
     </div>
-    <button @click="showAddModal = true"
-      class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-2xl text-xs transition-all shadow-md flex items-center gap-2 cursor-pointer">
-      <i data-lucide="plus" class="w-4 h-4"></i>
-      <span>New Case File</span>
-    </button>
+    <div class="flex items-center gap-2">
+      <a href="/export/cases" class="px-4 py-2.5 bg-white border border-slate-200 hover:border-indigo-300 text-slate-700 font-bold rounded-2xl text-xs transition-all flex items-center gap-2">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>Export CSV</span>
+      </a>
+      <button @click="showAddModal = true"
+        class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-2xl text-xs transition-all shadow-md flex items-center gap-2 cursor-pointer">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>New Case File</span>
+      </button>
+    </div>
   </div>
 
   <!-- Query Ribbon (HTMX live filter) -->

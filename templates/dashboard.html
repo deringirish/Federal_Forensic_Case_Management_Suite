@@ -94,9 +94,15 @@
     </div>
 
     <div class="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm flex flex-col">
-      <div>
-        <h3 class="font-bold text-slate-900 text-sm">Audit Activity Log</h3>
-        <p class="text-slate-400 text-[10px] font-medium uppercase mt-0.5">Immutable audit log entries</p>
+      <div class="flex justify-between items-start">
+        <div>
+          <h3 class="font-bold text-slate-900 text-sm">Audit Activity Log</h3>
+          <p class="text-slate-400 text-[10px] font-medium uppercase mt-0.5">Immutable audit log entries</p>
+        </div>
+        <a href="/export/audit" class="text-[10px] font-bold text-indigo-600 hover:underline flex items-center gap-1">
+          <i data-lucide="download" class="w-3 h-3"></i>
+          <span>CSV</span>
+        </a>
       </div>
       <div class="mt-4 space-y-2.5 overflow-y-auto max-h-64 pr-1">
         {% for log in audit_logs %}
