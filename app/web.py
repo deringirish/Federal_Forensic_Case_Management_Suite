@@ -8,7 +8,7 @@ from typing import Optional
 from fastapi import APIRouter, Request, Depends, Form, UploadFile, File, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
-from app.db import query, get, run_db, log_action, log_timeline
+from app.db import query, get, run_db, log_action, log_timeline, resolve_current_custodian
 import app.db as db_module
 from app.auth import (
     COOKIE_NAME,
@@ -644,9 +644,10 @@ def transfer_custody_web(
     if not item:
         raise HTTPException(status_code=404, detail="Evidence item not found")
     op_id = user["user_id"]
+    from_user_id = resolve_current_custodian(evidence_id, op_id)
     run_db(
         "CALL sp_transfer_custody(%s, %s, %s, %s, %s, %s, %s, @success)",
-        [evidence_id, op_id, to_user, purpose, location, remarks, "Transferred"],
+        [evidence_id, from_user_id, to_user, purpose, location, remarks, "Transferred"],
     )
     custody = get("SELECT * FROM evidence_custody WHERE evidence_id = %s ORDER BY custody_id DESC LIMIT 1", [evidence_id])
     if custody:

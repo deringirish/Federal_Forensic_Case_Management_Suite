@@ -358,3 +358,17 @@ def log_timeline(case_id, performed_by, action, description):
         )
     except Exception as err:
         print(f"Failed to log timeline event: {err}")
+
+
+def resolve_current_custodian(evidence_id: int, fallback_user_id: int) -> int:
+    """Return the user_id of the current holder from custody history or collected_by."""
+    last_transfer = get(
+        "SELECT to_user FROM evidence_custody WHERE evidence_id = %s ORDER BY custody_id DESC LIMIT 1",
+        [evidence_id],
+    )
+    if last_transfer and last_transfer.get("to_user"):
+        return int(last_transfer["to_user"])
+    item = get("SELECT collected_by FROM evidence WHERE evidence_id = %s", [evidence_id])
+    if item and item.get("collected_by"):
+        return int(item["collected_by"])
+    return fallback_user_id

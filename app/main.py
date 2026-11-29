@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from app.db import init_database, query, get, run_db, log_action, log_timeline
+from app.db import init_database, query, get, run_db, log_action, log_timeline, resolve_current_custodian
 import app.db as db_module
 from app.auth import (
     hash_password,
@@ -406,9 +406,10 @@ def transfer_evidence_custody(body: EvidenceCustodyCreate, current_user: dict = 
     if not item:
         raise HTTPException(status_code=404, detail="Evidence item not found")
     op_id = current_user["user_id"]
+    from_user_id = resolve_current_custodian(body.evidence_id, op_id)
     run_db(
         "CALL sp_transfer_custody(%s, %s, %s, %s, %s, %s, %s, @success)",
-        [body.evidence_id, op_id, body.to_user, body.purpose or "Custody Transfer", body.location, body.remarks or "", "Transferred"],
+        [body.evidence_id, from_user_id, body.to_user, body.purpose or "Custody Transfer", body.location, body.remarks or "", "Transferred"],
     )
     custody = get("SELECT * FROM evidence_custody WHERE evidence_id = %s ORDER BY custody_id DESC LIMIT 1", [body.evidence_id])
     if not custody:
