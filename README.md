@@ -43,21 +43,15 @@
 | **User Accounts (Admin RBAC)** | **Secure Sign-In (`HttpOnly` JWT)** |
 | <img src="docs/images/user_accounts.png" alt="User Accounts" width="100%" /> | <img src="docs/images/login_page.png" alt="Login Page" width="100%" /> |
 
-<details>
-<summary>🔄 View Atomic Custody Transfer Workflow Diagram</summary>
-<br />
+### 🔄 Atomic Custody Transfer Workflow
+
 <img src="docs/images/custody-workflow.svg" alt="Atomic Custody Transfer Workflow" width="100%" />
-</details>
 
 ---
 
 ## 🏗️ Architecture
 
-```mermaid
-flowchart LR
-    A["Browser Client<br/>Jinja2 + HTMX + Alpine.js<br/>Tailwind + Chart.js + Leaflet"] <-->|"HTTP / HTMX Partials<br/>HttpOnly JWT Cookie"| B["FastAPI + Uvicorn<br/>CSRF Guard → JWT & RBAC<br/>web.py / main.py / analytics.py"]
-    B <-->|"mysql-connector Pool<br/>Parameterized SQL & SP"| C["MySQL 8 (InnoDB)<br/>20 Tables + v_case_summaries<br/>sp_transfer_custody + Triggers"]
-```
+<img src="docs/images/architecture-flow.svg" alt="System Architecture and Request Flow" width="100%" />
 
 * **Backend & Web Server**: Python FastAPI + Uvicorn ([`app/main.py`](app/main.py), [`app/web.py`](app/web.py), [`app/auth.py`](app/auth.py), [`app/analytics.py`](app/analytics.py))
 * **Frontend**: Server-rendered Jinja2 templates + HTMX (partial DOM swaps without page reloads) + Alpine.js + Tailwind CSS + Chart.js + Leaflet.js
@@ -76,11 +70,9 @@ This project shifts relational complexity and transaction safety directly into t
 | **Stored Procedure** | `sp_transfer_custody` | Atomically inserts handover history into `evidence_custody` and updates `evidence` status/location inside `START TRANSACTION` / `COMMIT` / `ROLLBACK`. |
 | **Audit Triggers** | `trg_case_update`, `trg_evidence_update` | Uses NULL-safe equality (`<=>`) to automatically log state, priority, investigator, seal, and location changes to `audit_logs`. |
 
-<details>
-<summary>🗺️ View 20-Table MySQL ER Schema Diagram</summary>
-<br />
+### 🗺️ 20-Table MySQL ER Schema
+
 <img src="docs/images/database-schema.svg" alt="MySQL Relational Schema" width="100%" />
-</details>
 
 ---
 
@@ -98,9 +90,6 @@ This project shifts relational complexity and transaction safety directly into t
 │   └── seed.sql         # Initial roles, departments, evidence types & demo users
 ├── docs/
 │   └── images/          # Tracked UI screenshots & architecture/ER diagrams
-├── static/
-│   ├── icon.svg         # Custom forensic shield favicon
-│   └── uploads/         # Uploaded case documents
 ├── templates/           # Jinja2 pages & HTMX partials
 ├── tests/               # pytest + httpx test suite
 ├── pyproject.toml       # uv project & dependencies
