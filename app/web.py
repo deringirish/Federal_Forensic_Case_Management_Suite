@@ -301,6 +301,14 @@ def _case_detail_context(request: Request, case_id: int, user: dict, tab: str = 
            WHERE w.case_id = %s ORDER BY w.witness_id DESC""",
         [case_id],
     )
+    lab_reports = query(
+        """SELECT lr.*, e.barcode, CONCAT(u.first_name, ' ', u.last_name) AS examiner_name
+           FROM lab_reports lr
+           LEFT JOIN evidence e ON lr.evidence_id = e.evidence_id
+           LEFT JOIN users u ON lr.examiner_id = u.user_id
+           WHERE lr.case_id = %s ORDER BY lr.report_id DESC""",
+        [case_id],
+    )
     ctx.update({
         "case": case,
         "scene": scene,
@@ -315,6 +323,7 @@ def _case_detail_context(request: Request, case_id: int, user: dict, tab: str = 
         "suspects": suspects,
         "victims": victims,
         "witnesses": witnesses,
+        "lab_reports": lab_reports,
         "detail_tab": tab,
     })
     return ctx
@@ -512,6 +521,35 @@ def delete_document_web(request: Request, case_id: int, document_id: int, user: 
     run_db("DELETE FROM documents WHERE document_id = %s", [document_id])
     log_action(user["user_id"], "DELETE_DOCUMENT", "documents", document_id)
     return templates.TemplateResponse(request, "partials/case_documents.html", _case_detail_context(request, case_id, user, "documents"))
+
+
+@router.post("/cases/{case_id}/lab-reports", response_class=HTMLResponse)
+def create_lab_report_web(
+    request: Request,
+    case_id: int,
+    evidence_id: int = Form(...),
+    report_type: str = Form("DNA Analysis"),
+    result: str = Form(...),
+    user: Optional[dict] = Depends(get_optional_web_user),
+):
+    _require_web_user(user)
+    created_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    res = run_db(
+        """INSERT INTO lab_reports (case_id, evidence_id, examiner_id, report_type, result, created_at)
+           VALUES (%s, %s, %s, %s, %s, %s)""",
+        [case_id, evidence_id, user["user_id"], report_type, result, created_at],
+    )
+    log_action(user["user_id"], "CREATE_LAB_REPORT", "lab_reports", res["lastID"])
+    log_timeline(case_id, user["user_id"], "Lab Report Filed", f"{report_type} result recorded for Evidence #{evidence_id}.")
+    return templates.TemplateResponse(request, "partials/case_lab_reports.html", _case_detail_context(request, case_id, user, "lab_reports"))
+
+
+@router.delete("/cases/{case_id}/lab-reports/{report_id}", response_class=HTMLResponse)
+def delete_lab_report_web(request: Request, case_id: int, report_id: int, user: Optional[dict] = Depends(get_optional_web_user)):
+    _require_web_user(user)
+    run_db("DELETE FROM lab_reports WHERE report_id = %s", [report_id])
+    log_action(user["user_id"], "DELETE_LAB_REPORT", "lab_reports", report_id)
+    return templates.TemplateResponse(request, "partials/case_lab_reports.html", _case_detail_context(request, case_id, user, "lab_reports"))
 
 
 # --- EVIDENCE LOCKER ---

@@ -38,6 +38,8 @@
       class="px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer">Participants ({{ (suspects|length) + (victims|length) + (witnesses|length) }})</button>
     <button @click="tab = 'documents'" :class="tab === 'documents' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
       class="px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer">Documents ({{ documents | length }})</button>
+    <button @click="tab = 'lab_reports'" :class="tab === 'lab_reports' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
+      class="px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer">Lab Reports ({{ lab_reports | length }})</button>
     <button @click="tab = 'timeline'" :class="tab === 'timeline' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
       class="px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer">Timeline ({{ timeline | length }})</button>
   </div>
@@ -54,6 +56,9 @@
   </div>
   <div x-show="tab === 'documents'" x-cloak id="case-documents-panel">
     {% include "partials/case_documents.html" %}
+  </div>
+  <div x-show="tab === 'lab_reports'" x-cloak id="case-lab-reports-panel">
+    {% include "partials/case_lab_reports.html" %}
   </div>
   <div x-show="tab === 'timeline'" x-cloak id="case-timeline-panel">
     {% include "partials/case_timeline.html" %}
