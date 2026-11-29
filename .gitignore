@@ -9,6 +9,9 @@ __pycache__/
 .env
 .env.local
 
+# Local checklist
+CHECKLIST.md
+
 # Uploads (keep .gitkeep)
 static/uploads/*
 !static/uploads/.gitkeep
