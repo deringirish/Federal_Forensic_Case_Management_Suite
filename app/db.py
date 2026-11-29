@@ -372,3 +372,15 @@ def resolve_current_custodian(evidence_id: int, fallback_user_id: int) -> int:
     if item and item.get("collected_by"):
         return int(item["collected_by"])
     return fallback_user_id
+
+
+def create_notification(user_id: int, title: str, message: str):
+    import datetime
+    created_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    try:
+        run_db(
+            "INSERT INTO notifications (user_id, title, message, is_read, created_at) VALUES (%s, %s, %s, 0, %s)",
+            [user_id, title, message, created_at],
+        )
+    except Exception as err:
+        print(f"Failed to create notification: {err}")

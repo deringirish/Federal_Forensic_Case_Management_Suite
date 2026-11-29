@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from app.db import init_database, query, get, run_db, log_action, log_timeline, resolve_current_custodian
+from app.db import init_database, query, get, run_db, log_action, log_timeline, resolve_current_custodian, create_notification
 import app.db as db_module
 from app.auth import (
     hash_password,
@@ -421,6 +421,7 @@ def transfer_evidence_custody(body: EvidenceCustodyCreate, current_user: dict = 
         raise HTTPException(status_code=500, detail="Custody transfer transaction failed.")
     log_action(op_id, "TRANSFER_EVIDENCE", "evidence_custody", custody["custody_id"])
     log_timeline(item["case_id"], op_id, "Custody Transferred", f"Evidence {item['barcode']} handed over to User ID {body.to_user}. Location: {body.location}")
+    create_notification(body.to_user, "Custody Assigned", f"Evidence {item['barcode']} transferred to you ({body.location}).")
     return custody
 
 

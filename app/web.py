@@ -8,7 +8,7 @@ from typing import Optional
 from fastapi import APIRouter, Request, Depends, Form, UploadFile, File, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
-from app.db import query, get, run_db, log_action, log_timeline, resolve_current_custodian
+from app.db import query, get, run_db, log_action, log_timeline, resolve_current_custodian, create_notification
 import app.db as db_module
 from app.auth import (
     COOKIE_NAME,
@@ -33,6 +33,10 @@ def _base_context(request: Request, user: dict, active_tab: str) -> dict:
     departments = query("SELECT * FROM departments ORDER BY department_id ASC")
     role_map = {r["role_id"]: r["role_name"] for r in roles}
     dept_map = {d["department_id"]: d["department_name"] for d in departments}
+    unread_notifications = query(
+        "SELECT * FROM notifications WHERE user_id = %s AND is_read = 0 ORDER BY notification_id DESC LIMIT 10",
+        [user["user_id"]],
+    )
     return {
         "request": request,
         "current_user": user,
@@ -41,6 +45,7 @@ def _base_context(request: Request, user: dict, active_tab: str) -> dict:
         "departments": departments,
         "role_map": role_map,
         "dept_map": dept_map,
+        "unread_notifications": unread_notifications,
         "db_standby": db_module.is_standby_mode,
     }
 
@@ -696,6 +701,7 @@ def transfer_custody_web(
     if custody:
         log_action(op_id, "TRANSFER_EVIDENCE", "evidence_custody", custody["custody_id"])
     log_timeline(item["case_id"], op_id, "Custody Transferred", f"Evidence {item['barcode']} handed over to User ID {to_user}. Location: {location}")
+    create_notification(to_user, "Custody Assigned", f"Evidence {item['barcode']} transferred to you ({location}).")
     resp = custody_drawer_partial(request, evidence_id, user)
     resp.headers["HX-Trigger"] = "evidenceUpdated"
     return resp
@@ -789,6 +795,13 @@ def export_audit_csv(user: Optional[dict] = Depends(get_optional_web_user)):
     _require_web_user(user)
     rows = query("SELECT * FROM audit_logs ORDER BY log_id DESC LIMIT 500")
     return _csv_response(rows, "forensic_audit_logs.csv")
+
+
+@router.post("/notifications/read", response_class=HTMLResponse)
+def mark_notifications_read(user: Optional[dict] = Depends(get_optional_web_user)):
+    _require_web_user(user)
+    run_db("UPDATE notifications SET is_read = 1 WHERE user_id = %s AND is_read = 0", [user["user_id"]])
+    return HTMLResponse('<span class="text-[10px] text-slate-500">All caught up</span>')
 
 
 # --- USERS ---

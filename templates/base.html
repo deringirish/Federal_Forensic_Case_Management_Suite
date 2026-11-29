@@ -30,20 +30,47 @@
       </div>
 
       {% if current_user %}
-      <div class="p-4 mx-3 my-4 bg-slate-950/40 border border-slate-800/80 rounded-2xl flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-blue-500 flex items-center justify-center font-bold text-white text-xs shrink-0 uppercase shadow-inner">
-          {{ current_user.first_name[0] }}{{ current_user.last_name[0] }}
+      <div x-data="{ openNotif: false }" class="mx-3 my-4 space-y-2">
+        <div class="p-4 bg-slate-950/40 border border-slate-800/80 rounded-2xl flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 overflow-hidden">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-blue-500 flex items-center justify-center font-bold text-white text-xs shrink-0 uppercase shadow-inner">
+              {{ current_user.first_name[0] }}{{ current_user.last_name[0] }}
+            </div>
+            <div class="overflow-hidden">
+              <span class="font-bold text-slate-100 text-xs block truncate">
+                {{ current_user.first_name }} {{ current_user.last_name }}
+              </span>
+              <span class="text-[10px] text-indigo-400 font-bold block truncate mt-0.5">
+                {{ role_map.get(current_user.role_id, 'Officer') }}
+              </span>
+              <span class="text-[9px] text-slate-500 font-semibold block truncate mt-0.5 uppercase tracking-wide">
+                {{ dept_map.get(current_user.department_id, 'General HQ') }}
+              </span>
+            </div>
+          </div>
+          <button type="button" @click="openNotif = !openNotif" class="relative p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 cursor-pointer shrink-0" title="Notifications">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            {% if unread_notifications %}
+            <span class="absolute -top-0.5 -right-0.5 px-1.5 py-0.2 bg-indigo-500 text-white text-[9px] font-black rounded-full">{{ unread_notifications | length }}</span>
+            {% endif %}
+          </button>
         </div>
-        <div class="overflow-hidden">
-          <span class="font-bold text-slate-100 text-xs block truncate">
-            {{ current_user.first_name }} {{ current_user.last_name }}
-          </span>
-          <span class="text-[10px] text-indigo-400 font-bold block truncate mt-0.5">
-            {{ role_map.get(current_user.role_id, 'Officer') }}
-          </span>
-          <span class="text-[9px] text-slate-500 font-semibold block truncate mt-0.5 uppercase tracking-wide">
-            {{ dept_map.get(current_user.department_id, 'General HQ') }}
-          </span>
+
+        <div x-show="openNotif" x-cloak id="notif-panel" class="p-3 bg-slate-950 border border-slate-800 rounded-2xl space-y-2 text-[11px]">
+          <div class="flex justify-between items-center text-[10px] font-bold text-slate-400 uppercase">
+            <span>Alerts ({{ unread_notifications | length }})</span>
+            {% if unread_notifications %}
+            <button hx-post="/notifications/read" hx-target="#notif-panel" class="text-indigo-400 hover:underline cursor-pointer">Mark read</button>
+            {% endif %}
+          </div>
+          {% for n in unread_notifications %}
+          <div class="p-2 bg-slate-900 rounded-xl border border-slate-800">
+            <span class="font-bold text-slate-200 block">{{ n.title }}</span>
+            <span class="text-slate-400 text-[10px]">{{ n.message }}</span>
+          </div>
+          {% else %}
+          <span class="text-[10px] text-slate-500 block">No unread alerts</span>
+          {% endfor %}
         </div>
       </div>
       {% endif %}
