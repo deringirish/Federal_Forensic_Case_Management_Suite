@@ -1,0 +1,88 @@
+<div x-data="{ role: 'suspect' }" class="space-y-6">
+  <!-- Add Participant Form -->
+  <form hx-post="/cases/{{ case.case_id }}/participants" hx-target="#case-participants-panel"
+    class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-3">
+    <h3 class="font-black text-slate-900 text-sm">Register Case Participant</h3>
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+      <select name="participant_role" x-model="role" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+        <option value="suspect">Suspect</option>
+        <option value="victim">Victim</option>
+        <option value="witness">Witness</option>
+      </select>
+      <input type="text" name="first_name" required placeholder="First name" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+      <input type="text" name="last_name" required placeholder="Last name" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+      <input type="text" name="phone" placeholder="Phone" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+      <input type="email" name="email" placeholder="Email" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+    </div>
+    <div x-show="role === 'suspect'" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <select name="risk_level" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+        <option value="Low">Low Risk</option>
+        <option value="Medium" selected>Medium Risk</option>
+        <option value="High">High Risk</option>
+        <option value="Critical">Critical Risk</option>
+      </select>
+      <input type="text" name="criminal_record" placeholder="Criminal record / priors..." class="md:col-span-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+    </div>
+    <div x-show="role === 'victim'">
+      <input type="text" name="injury_details" placeholder="Injury / medical details..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+    </div>
+    <div x-show="role === 'witness'">
+      <input type="text" name="statement" placeholder="Witness statement..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+    </div>
+    <div class="flex justify-end">
+      <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold cursor-pointer">Add Participant</button>
+    </div>
+  </form>
+
+  <!-- 3-Column Registry -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    <div class="bg-white border border-slate-200 rounded-3xl p-5 space-y-3">
+      <h4 class="font-black text-red-600 text-xs uppercase tracking-wider">Suspects ({{ suspects | length }})</h4>
+      {% for s in suspects %}
+      <div class="p-3 bg-slate-50 border border-slate-100 rounded-2xl text-xs space-y-1">
+        <div class="flex justify-between items-center">
+          <span class="font-bold text-slate-900">{{ s.first_name }} {{ s.last_name }}</span>
+          <button hx-delete="/cases/{{ case.case_id }}/suspects/{{ s.suspect_id }}" hx-target="#case-participants-panel"
+            class="text-slate-400 hover:text-red-500 cursor-pointer"><i data-lucide="trash" class="w-3.5 h-3.5"></i></button>
+        </div>
+        <span class="text-[10px] font-bold text-red-600">Risk: {{ s.risk_level }} · {{ s.status }}</span>
+        {% if s.criminal_record %}<p class="text-[11px] text-slate-500">{{ s.criminal_record }}</p>{% endif %}
+      </div>
+      {% else %}
+      <p class="text-xs text-slate-400 py-4 text-center">No suspects linked.</p>
+      {% endfor %}
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-3xl p-5 space-y-3">
+      <h4 class="font-black text-blue-600 text-xs uppercase tracking-wider">Victims ({{ victims | length }})</h4>
+      {% for v in victims %}
+      <div class="p-3 bg-slate-50 border border-slate-100 rounded-2xl text-xs space-y-1">
+        <div class="flex justify-between items-center">
+          <span class="font-bold text-slate-900">{{ v.first_name }} {{ v.last_name }}</span>
+          <button hx-delete="/cases/{{ case.case_id }}/victims/{{ v.victim_id }}" hx-target="#case-participants-panel"
+            class="text-slate-400 hover:text-red-500 cursor-pointer"><i data-lucide="trash" class="w-3.5 h-3.5"></i></button>
+        </div>
+        {% if v.injury_details %}<p class="text-[11px] text-slate-500">{{ v.injury_details }}</p>{% endif %}
+      </div>
+      {% else %}
+      <p class="text-xs text-slate-400 py-4 text-center">No victims linked.</p>
+      {% endfor %}
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-3xl p-5 space-y-3">
+      <h4 class="font-black text-emerald-600 text-xs uppercase tracking-wider">Witnesses ({{ witnesses | length }})</h4>
+      {% for w in witnesses %}
+      <div class="p-3 bg-slate-50 border border-slate-100 rounded-2xl text-xs space-y-1">
+        <div class="flex justify-between items-center">
+          <span class="font-bold text-slate-900">{{ w.first_name }} {{ w.last_name }}</span>
+          <button hx-delete="/cases/{{ case.case_id }}/witnesses/{{ w.witness_id }}" hx-target="#case-participants-panel"
+            class="text-slate-400 hover:text-red-500 cursor-pointer"><i data-lucide="trash" class="w-3.5 h-3.5"></i></button>
+        </div>
+        <p class="text-[11px] text-slate-500">{{ w.statement }}</p>
+      </div>
+      {% else %}
+      <p class="text-xs text-slate-400 py-4 text-center">No witnesses linked.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>

@@ -1,32 +1,20 @@
-# Frontend (Node & Next.js)
-node_modules/
-.next/
-dist/
-out/
-build/
+# Python / uv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment
 .env
 .env.local
-.env.development.local
-.env.test.local
-.env.production.local
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
 
-# Backend (Python)
-backend/venv/
-backend/__pycache__/
-backend/.pytest_cache/
-backend/*.pyc
-backend/*.pyo
-backend/*.pyd
-backend/.db
-backend/.env
+# Uploads (keep .gitkeep)
+static/uploads/*
+!static/uploads/.gitkeep
 
-# Shared Uploads
-public/uploads/*
-!public/uploads/.gitkeep
-
-# Build caches
-tsconfig.tsbuildinfo
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

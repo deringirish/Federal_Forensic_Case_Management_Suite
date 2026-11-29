@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Sign In — Forensic Custody Hub{% endblock %}
+
+{% block shell %}
+<div x-data="{ email: '', password: '' }" class="min-h-screen bg-slate-950 flex items-center justify-center p-4 relative overflow-hidden font-sans">
+  <div class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-indigo-500/10 rounded-full blur-[120px]"></div>
+  <div class="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-500/10 rounded-full blur-[120px]"></div>
+
+  <div class="w-full max-w-md bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-3xl shadow-2xl p-8 relative z-10">
+    <div class="flex flex-col items-center mb-8">
+      <div class="p-4 bg-gradient-to-tr from-indigo-500/20 to-blue-500/20 border border-indigo-500/30 rounded-2xl mb-4 text-indigo-400 shadow-inner">
+        <i data-lucide="shield" class="w-10 h-10 animate-pulse"></i>
+      </div>
+      <h1 class="text-2xl font-black text-white tracking-tight text-center">Forensic Custody Hub</h1>
+      <p class="text-slate-500 text-xs mt-1 text-center font-medium tracking-wide uppercase">
+        Federal Management &amp; Operations Suite
+      </p>
+    </div>
+
+    {% if error %}
+    <div class="mb-6 p-4 bg-red-950/30 border border-red-500/30 rounded-2xl text-red-200 text-xs flex items-start gap-3">
+      <i data-lucide="alert-triangle" class="w-4 h-4 text-red-400 shrink-0 mt-0.5"></i>
+      <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    {% if db_standby %}
+    <div class="mb-6 p-4 bg-amber-950/30 border border-amber-500/30 rounded-2xl text-amber-200 text-xs flex items-start gap-3">
+      <i data-lucide="database" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+      <span>MySQL is currently unreachable. Configure <code>.env</code> and restart Uvicorn to sign in.</span>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/login" class="space-y-5">
+      <div>
+        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Officer Email</label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+            <i data-lucide="mail" class="w-4 h-4"></i>
+          </span>
+          <input type="email" name="email" required x-model="email" placeholder="officer@forensics.gov"
+            class="w-full pl-10 pr-4 py-3 bg-slate-950/80 border border-slate-800 rounded-2xl text-white placeholder-slate-600 text-xs focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/50 transition-all font-medium" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Security Password</label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+          </span>
+          <input type="password" name="password" required x-model="password" placeholder="••••••••••••"
+            class="w-full pl-10 pr-4 py-3 bg-slate-950/80 border border-slate-800 rounded-2xl text-white placeholder-slate-600 text-xs focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/50 transition-all font-medium" />
+        </div>
+      </div>
+
+      <button type="submit"
+        class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-2xl text-xs transition-all shadow-lg hover:shadow-indigo-500/20 active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+        Verify Signature
+      </button>
+    </form>
+
+    <div class="mt-8 pt-6 border-t border-slate-800/80">
+      <div class="flex items-center gap-1.5 text-slate-500 text-xs font-semibold mb-3 ml-1 uppercase tracking-wider">
+        <i data-lucide="key-round" class="w-3.5 h-3.5 text-indigo-400"></i>
+        <span>Select Demo Officer Profile</span>
+      </div>
+      <div class="grid grid-cols-1 gap-2">
+        <button type="button" @click="email='admin@forensics.gov'; password='admin123'"
+          class="text-left p-3 bg-slate-950/40 hover:bg-slate-950/90 border border-slate-800/70 rounded-2xl text-xs text-slate-300 flex justify-between items-center transition-all group cursor-pointer">
+          <div>
+            <span class="font-bold block text-slate-200">System Admin</span>
+            <span class="text-[10px] text-slate-500 font-medium">admin@forensics.gov</span>
+          </div>
+          <span class="text-[9px] bg-slate-900 border border-slate-800 px-2 py-1 rounded-xl text-indigo-400 font-bold group-hover:bg-indigo-500 group-hover:text-white transition-all">Fill</span>
+        </button>
+
+        <button type="button" @click="email='investigator@forensics.gov'; password='investigator123'"
+          class="text-left p-3 bg-slate-950/40 hover:bg-slate-950/90 border border-slate-800/70 rounded-2xl text-xs text-slate-300 flex justify-between items-center transition-all group cursor-pointer">
+          <div>
+            <span class="font-bold block text-slate-200">Lead Investigator</span>
+            <span class="text-[10px] text-slate-500 font-medium">investigator@forensics.gov</span>
+          </div>
+          <span class="text-[9px] bg-slate-900 border border-slate-800 px-2 py-1 rounded-xl text-indigo-400 font-bold group-hover:bg-indigo-500 group-hover:text-white transition-all">Fill</span>
+        </button>
+
+        <button type="button" @click="email='analyst@forensics.gov'; password='analyst123'"
+          class="text-left p-3 bg-slate-950/40 hover:bg-slate-950/90 border border-slate-800/70 rounded-2xl text-xs text-slate-300 flex justify-between items-center transition-all group cursor-pointer">
+          <div>
+            <span class="font-bold block text-slate-200">DNA Analyst</span>
+            <span class="text-[10px] text-slate-500 font-medium">analyst@forensics.gov</span>
+          </div>
+          <span class="text-[9px] bg-slate-900 border border-slate-800 px-2 py-1 rounded-xl text-indigo-400 font-bold group-hover:bg-indigo-500 group-hover:text-white transition-all">Fill</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+<div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+  <h3 class="font-black text-slate-900 text-sm">Automated Case Milestone Timeline</h3>
+  {% if not timeline %}
+  <div class="text-center text-slate-400 text-xs py-10">No timeline events recorded yet.</div>
+  {% else %}
+  <div class="space-y-3 border-l-2 border-indigo-100 pl-5 ml-2">
+    {% for event in timeline %}
+    {% set actor = user_map.get(event.performed_by) %}
+    <div class="relative p-4 bg-slate-50 border border-slate-100 rounded-2xl">
+      <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 absolute -left-[27px] top-5 ring-4 ring-white"></span>
+      <div class="flex justify-between items-center">
+        <span class="font-bold text-slate-900 text-xs">{{ event.action }}</span>
+        <span class="text-[10px] text-slate-400">{{ event.created_at[:19] if event.created_at else '' }}</span>
+      </div>
+      <p class="text-xs text-slate-600 mt-1">{{ event.description }}</p>
+      <span class="text-[10px] text-indigo-600 font-semibold block mt-1">
+        By: {{ (actor.first_name ~ ' ' ~ actor.last_name) if actor else ('User #' ~ event.performed_by) }}
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>

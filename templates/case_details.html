@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ case.case_number }} — {{ case.title }}{% endblock %}
+
+{% block content %}
+<div x-data="{ tab: '{{ detail_tab }}' }" class="space-y-6">
+  <!-- Top Bar -->
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div class="flex items-center gap-3">
+      <a href="/cases" class="p-2.5 bg-white border border-slate-200 hover:border-indigo-300 rounded-2xl text-slate-600 hover:text-indigo-600 transition-all">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+      </a>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-mono text-[10px] font-black bg-indigo-50 text-indigo-600 px-2.5 py-0.5 rounded-lg uppercase">{{ case.case_number }}</span>
+          <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold border
+            {% if case.status == 'Closed' %}bg-emerald-50 text-emerald-700 border-emerald-200
+            {% elif case.status == 'Under Investigation' %}bg-indigo-50 text-indigo-700 border-indigo-200
+            {% else %}bg-blue-50 text-blue-700 border-blue-200{% endif %}">
+            {{ case.status }}
+          </span>
+        </div>
+        <h1 class="text-xl font-black text-slate-900 mt-1">{{ case.title }}</h1>
+      </div>
+    </div>
+    <button onclick="window.print()" class="px-4 py-2 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 rounded-2xl text-xs font-bold flex items-center gap-2 cursor-pointer">
+      <i data-lucide="printer" class="w-4 h-4"></i>
+      <span>Print Dossier</span>
+    </button>
+  </div>
+
+  <!-- Sub-navigation Tabs -->
+  <div class="flex flex-wrap gap-2 bg-white border border-slate-200 p-2 rounded-2xl shadow-sm">
+    <button @click="tab = 'overview'" :class="tab === 'overview' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
+      class="px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer">Overview &amp; Team</button>
+    <button @click="tab = 'evidence'" :class="tab === 'evidence' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
+      class="px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer">Evidence ({{ evidence | length }})</button>
+    <button @click="tab = 'participants'" :class="tab === 'participants' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
+      class="px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer">Participants ({{ (suspects|length) + (victims|length) + (witnesses|length) }})</button>
+    <button @click="tab = 'documents'" :class="tab === 'documents' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
+      class="px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer">Documents ({{ documents | length }})</button>
+    <button @click="tab = 'timeline'" :class="tab === 'timeline' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
+      class="px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer">Timeline ({{ timeline | length }})</button>
+  </div>
+
+  <!-- Tab Panels -->
+  <div x-show="tab === 'overview'" id="case-overview-panel">
+    {% include "partials/case_overview.html" %}
+  </div>
+  <div x-show="tab === 'evidence'" x-cloak id="case-evidence-panel">
+    {% include "partials/case_evidence.html" %}
+  </div>
+  <div x-show="tab === 'participants'" x-cloak id="case-participants-panel">
+    {% include "partials/case_participants.html" %}
+  </div>
+  <div x-show="tab === 'documents'" x-cloak id="case-documents-panel">
+    {% include "partials/case_documents.html" %}
+  </div>
+  <div x-show="tab === 'timeline'" x-cloak id="case-timeline-panel">
+    {% include "partials/case_timeline.html" %}
+  </div>
+</div>
+{% endblock %}

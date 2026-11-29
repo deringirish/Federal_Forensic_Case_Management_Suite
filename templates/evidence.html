@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Evidence Locker — Forensic Custody Hub{% endblock %}
+
+{% block content %}
+<div x-data="{ showAddModal: false, showDrawer: false }" class="space-y-6">
+  <!-- Header -->
+  <div class="flex justify-between items-center">
+    <div>
+      <h1 class="text-2xl font-black text-slate-900 tracking-tight">Evidence Locker &amp; Chain of Custody</h1>
+      <p class="text-slate-500 text-xs mt-1 font-medium uppercase tracking-wider">Physical Asset Inventory &amp; Atomic Custody Transfers</p>
+    </div>
+    <button @click="showAddModal = true"
+      class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-2xl text-xs transition-all shadow-md flex items-center gap-2 cursor-pointer">
+      <i data-lucide="plus" class="w-4 h-4"></i>
+      <span>Log New Evidence</span>
+    </button>
+  </div>
+
+  <!-- Filter Ribbon -->
+  <form hx-get="/evidence/list" hx-trigger="keyup changed delay:250ms from:input, change from:select" hx-target="#evidence-list"
+    class="bg-white border border-slate-200 rounded-3xl p-4 shadow-sm flex flex-col md:flex-row gap-4">
+    <div class="flex-1 relative">
+      <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+        <i data-lucide="search" class="w-4 h-4 text-indigo-500"></i>
+      </span>
+      <input type="text" name="q" value="{{ q }}" placeholder="Search by barcode, description, or storage vault..."
+        class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 rounded-2xl text-slate-800 placeholder-slate-400 text-xs font-semibold focus:outline-none" />
+    </div>
+    <div class="w-full md:w-48">
+      <select name="type_id" class="w-full px-3 py-2 border border-slate-200 rounded-2xl text-slate-700 text-xs bg-slate-50">
+        <option value="">All Evidence Types</option>
+        {% for t in evidence_types %}
+        <option value="{{ t.type_id }}" {% if type_filter == (t.type_id|string) %}selected{% endif %}>{{ t.type_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="w-full md:w-56">
+      <select name="case_id" class="w-full px-3 py-2 border border-slate-200 rounded-2xl text-slate-700 text-xs bg-slate-50">
+        <option value="">All Cases</option>
+        {% for c in cases %}
+        <option value="{{ c.case_id }}" {% if case_filter == (c.case_id|string) %}selected{% endif %}>{{ c.case_number }} — {{ c.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </form>
+
+  <!-- Evidence List -->
+  <div id="evidence-list">
+    {% include "partials/evidence_list.html" %}
+  </div>
+
+  <!-- Custody Transfer Slide-over Drawer -->
+  <div x-show="showDrawer" x-cloak class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex justify-end">
+    <div @click.outside="showDrawer = false" class="bg-white w-full max-w-lg h-full shadow-2xl overflow-y-auto p-6">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-5">
+        <h3 class="font-black text-slate-900 text-base">Chain of Custody &amp; Asset Control</h3>
+        <button type="button" @click="showDrawer = false" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="custody-drawer-body">
+        <div class="text-center text-slate-400 text-xs py-12">Select an evidence item to inspect custody history.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Evidence Modal -->
+  <div x-show="showAddModal" x-cloak class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div @click.outside="showAddModal = false" class="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-6 space-y-5">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-4">
+        <h3 class="font-black text-slate-900 text-base">Register New Evidence Item</h3>
+        <button type="button" @click="showAddModal = false" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form hx-post="/evidence" hx-target="#evidence-list" @htmx:after-request="showAddModal = false" class="space-y-4">
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Linked Case</label>
+          <select name="case_id" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+            {% for c in cases %}
+            <option value="{{ c.case_id }}">{{ c.case_number }} — {{ c.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Evidence Type</label>
+          <select name="type_id" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+            {% for t in evidence_types %}
+            <option value="{{ t.type_id }}">{{ t.type_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Description</label>
+          <textarea name="description" required rows="2" placeholder="Physical characteristics, serial numbers..."
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium"></textarea>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Storage Location</label>
+          <input type="text" name="storage_location" value="Main Vault, Safe Locker 1"
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+        </div>
+        <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+          <input type="checkbox" name="is_sealed" value="1" checked class="rounded border-slate-300 text-indigo-600" />
+          <span>Tamper-Evident Seal Applied</span>
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" @click="showAddModal = false" class="px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold cursor-pointer">Log Evidence</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

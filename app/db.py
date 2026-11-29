@@ -3,6 +3,9 @@ import re
 from mysql.connector import pooling, Error
 from dotenv import load_dotenv
 
+_BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_ROOT_ENV = os.path.join(_BASE_DIR, ".env")
+load_dotenv(_ROOT_ENV)
 load_dotenv()
 
 db_config = {
@@ -83,9 +86,7 @@ def init_database():
         conn.close()
 
         # Load schema
-        schema_path = os.path.join(os.getcwd(), "..", "database", "schema.sql")
-        if not os.path.exists(schema_path):
-            schema_path = os.path.join(os.getcwd(), "database", "schema.sql")
+        schema_path = os.path.join(_BASE_DIR, "database", "schema.sql")
         
         if os.path.exists(schema_path):
             with open(schema_path, "r", encoding="utf-8") as f:
@@ -98,9 +99,7 @@ def init_database():
         # Count roles using raw get to prevent recursion
         count_roles = get_raw("SELECT COUNT(*) as count FROM roles")
         if not count_roles or count_roles["count"] == 0:
-            seed_path = os.path.join(os.getcwd(), "..", "database", "seed.sql")
-            if not os.path.exists(seed_path):
-                seed_path = os.path.join(os.getcwd(), "database", "seed.sql")
+            seed_path = os.path.join(_BASE_DIR, "database", "seed.sql")
             
             if os.path.exists(seed_path):
                 with open(seed_path, "r", encoding="utf-8") as f:
@@ -224,9 +223,9 @@ def init_advanced_db_features():
             AFTER UPDATE ON cases
             FOR EACH ROW
             BEGIN
-                IF OLD.status <> NEW.status OR OLD.priority <> NEW.priority OR OLD.lead_investigator <> NEW.lead_investigator THEN
+                IF NOT (OLD.status <=> NEW.status) OR NOT (OLD.priority <=> NEW.priority) OR NOT (OLD.lead_investigator <=> NEW.lead_investigator) THEN
                     INSERT INTO audit_logs (user_id, action, table_name, record_id, timestamp, ip_address)
-                    VALUES (NEW.lead_investigator, CONCAT('CASE_STATE_CHANGE: status=', NEW.status, ', priority=', NEW.priority), 'cases', NEW.case_id, NOW(), '127.0.0.1');
+                    VALUES (NEW.lead_investigator, CONCAT('CASE_STATE_CHANGE: status=', COALESCE(NEW.status, 'NULL'), ', priority=', COALESCE(NEW.priority, 'NULL')), 'cases', NEW.case_id, NOW(), '127.0.0.1');
                 END IF;
             END
         """)
@@ -244,9 +243,9 @@ def init_advanced_db_features():
             AFTER UPDATE ON evidence
             FOR EACH ROW
             BEGIN
-                IF OLD.current_status <> NEW.current_status OR OLD.storage_location <> NEW.storage_location OR OLD.is_sealed <> NEW.is_sealed THEN
+                IF NOT (OLD.current_status <=> NEW.current_status) OR NOT (OLD.storage_location <=> NEW.storage_location) OR NOT (OLD.is_sealed <=> NEW.is_sealed) THEN
                     INSERT INTO audit_logs (user_id, action, table_name, record_id, timestamp, ip_address)
-                    VALUES (COALESCE(NEW.collected_by, 1), CONCAT('EVIDENCE_UPDATE: status=', NEW.current_status, ', location=', NEW.storage_location, ', sealed=', NEW.is_sealed), 'evidence', NEW.evidence_id, NOW(), '127.0.0.1');
+                    VALUES (COALESCE(NEW.collected_by, 1), CONCAT('EVIDENCE_UPDATE: status=', COALESCE(NEW.current_status, 'NULL'), ', location=', COALESCE(NEW.storage_location, 'NULL'), ', sealed=', COALESCE(NEW.is_sealed, 0)), 'evidence', NEW.evidence_id, NOW(), '127.0.0.1');
                 END IF;
             END
         """)

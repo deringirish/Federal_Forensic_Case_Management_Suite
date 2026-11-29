@@ -1,0 +1,16 @@
+[project]
+name = "federal-forensic-case-management-suite"
+version = "0.1.0"
+description = "Federal Forensic Case Management & Chain-of-Custody Suite built with FastAPI, Jinja2, HTMX, Alpine.js, and MySQL."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "mysql-connector-python>=8.0.33",
+    "bcrypt>=4.0.0",
+    "pyjwt>=2.8.0",
+    "python-multipart>=0.0.9",
+    "python-dotenv>=1.0.0",
+    "jinja2>=3.1.0",
+]

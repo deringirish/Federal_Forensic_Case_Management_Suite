@@ -1,0 +1,58 @@
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+  {% for u in users %}
+  <div
+    x-show="!search || '{{ (u.first_name ~ ' ' ~ u.last_name ~ ' ' ~ u.email ~ ' ' ~ (u.employee_id or '')) | lower }}'.includes(search.toLowerCase())"
+    class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+    <div class="space-y-3">
+      <div class="flex justify-between items-start">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-500 to-blue-500 flex items-center justify-center font-bold text-white text-xs shrink-0 uppercase shadow-inner">
+            {{ u.first_name[0] }}{{ u.last_name[0] }}
+          </div>
+          <div>
+            <h4 class="font-bold text-slate-900 text-xs tracking-tight">
+              {{ u.first_name }} {{ u.last_name }}
+              {% if u.user_id == current_user.user_id %}
+              <span class="text-[9px] bg-slate-100 text-slate-500 font-bold px-1.5 py-0.5 rounded ml-1 uppercase">Self</span>
+              {% endif %}
+            </h4>
+            <span class="font-mono text-[9px] text-slate-400 font-bold uppercase tracking-wider block mt-0.5">
+              ID: {{ u.employee_id }}
+            </span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="px-2 py-0.5 rounded-full text-[8px] font-extrabold {% if u.status == 'Active' %}bg-emerald-50 text-emerald-700{% else %}bg-red-50 text-red-700{% endif %}">
+            {{ u.status }}
+          </span>
+          {% if current_user.role_id == 1 and u.user_id != current_user.user_id %}
+          <button hx-delete="/users/{{ u.user_id }}" hx-target="#users-grid"
+            hx-confirm="Delete user account for {{ u.first_name }} {{ u.last_name }}?"
+            class="p-1 text-slate-400 hover:text-red-500 rounded cursor-pointer">
+            <i data-lucide="trash" class="w-3.5 h-3.5"></i>
+          </button>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="text-[11px] text-slate-600 space-y-1">
+        <div class="flex items-center gap-2">
+          <i data-lucide="mail" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span class="truncate">{{ u.email }}</span>
+        </div>
+        {% if u.phone %}
+        <div class="flex items-center gap-2">
+          <i data-lucide="phone" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span>{{ u.phone }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="pt-3 border-t border-slate-100 flex justify-between items-center text-[10px] font-bold">
+      <span class="text-indigo-600">{{ role_map.get(u.role_id, 'Officer') }}</span>
+      <span class="text-slate-400 uppercase">{{ dept_map.get(u.department_id, 'General HQ') }}</span>
+    </div>
+  </div>
+  {% endfor %}
+</div>

@@ -1,100 +1,69 @@
 # Federal Forensic Case Management Suite
 
-A secure, modern, full-stack Laboratory Operations and Custody Management system built with **Next.js**, **Python FastAPI**, and **MySQL**.
+A secure, pure-Python **Laboratory Operations and Chain-of-Custody Management** system built with **FastAPI**, **Jinja2**, **HTMX**, **Alpine.js**, and **MySQL**.
 
 ---
 
 ## Technical Architecture
 
-* **Frontend**: Next.js (App Router), Tailwind CSS, Lucide Icons
-* **Backend**: Python FastAPI, Uvicorn, `mysql-connector-python` connection pool
-* **Database**: MySQL (Host: `localhost:3306`, Database: `forensic_management_system`)
-* **Process Concurrency**: Configured with `concurrently` to run frontend and backend simultaneously with a single command.
+* **Backend & Web Server**: Python FastAPI + Uvicorn (`app/main.py`, `app/web.py`, `app/auth.py`)
+* **Frontend**: Server-rendered Jinja2 templates + HTMX (partial DOM swaps without page reloads) + Alpine.js (lightweight UI state) + Tailwind CSS + Chart.js
+* **Database**: MySQL (`mysql-connector-python` connection pool)
+* **Security**: `bcrypt` password hashing + HMAC-SHA256 JWTs stored in `HttpOnly` cookies (and `Authorization: Bearer` for JSON `/api/*` endpoints) + Admin RBAC
 
 ---
 
 ## Advanced MySQL-Centric Features
 
-This project utilizes advanced MySQL constructs to shift relational complexity and transaction safety directly into the database engine:
-
-### 1. Relational Views (`v_case_summaries`)
-Offloads complex multi-table joins and data aggregation to the MySQL query optimizer.
-* Combines case files, geolocated crime scenes, and lead investigator names.
-* Aggregates live counts of linked evidence logs, suspects, victims, and witnesses.
-
-### 2. ACID Transactions & Stored Procedures (`sp_transfer_custody`)
-Encapsulates critical custody handovers to guarantee database integrity.
-* Uses database-level transaction control (`START TRANSACTION`, `COMMIT`, `ROLLBACK`).
-* Atomically inserts handoff history into `evidence_custody` and updates parent coordinates in the `evidence` table. If any step fails, changes are completely rolled back.
-
-### 3. Automated Database Triggers
-Ensures security tracking is bulletproof, even if records are updated outside the application shell.
-* `trg_case_update`: fires `AFTER UPDATE` on cases. Automatically writes case priority, status, and investigator changes to `audit_logs`.
-* `trg_evidence_update`: fires `AFTER UPDATE` on evidence. Automatically writes location, sealed status, and custody status logs.
+1. **Relational View (`v_case_summaries`)**: Offloads multi-table joins and live counts of evidence, suspects, victims, and witnesses to MySQL.
+2. **ACID Stored Procedure (`sp_transfer_custody`)**: Atomically inserts custody handover logs into `evidence_custody` and updates `evidence` status/location with `START TRANSACTION` / `COMMIT` / `ROLLBACK`.
+3. **Automated Audit Triggers (`trg_case_update`, `trg_evidence_update`)**: Automatically log state, priority, investigator, seal, and location changes to `audit_logs` using NULL-safe comparisons.
 
 ---
 
-## Schema Structure (`database/schema.sql`)
+## Project Structure
 
-1. **roles**: User access roles (Admin, Investigator, Supervisor, Analyst)
-2. **departments**: Division catalogs (Forensic Unit, Cyber Division, Ballistics Lab, etc.)
-3. **users**: Personnel credentials and profile details
-4. **crime_scenes**: Geolocated offense zones
-5. **cases**: Relational forensic file dossiers
-6. **persons**: Unified registry of case participants (suspects, victims, witnesses)
-7. **evidence**: Core physical asset inventory
-8. **evidence_custody**: Signed handover logs and transfer audits
-9. **audit_logs**: Immutable user-action security logs
-10. **case_timeline**: Automated milestone event tracker
+```text
+├── app/
+│   ├── auth.py          # Password hashing, JWT, HttpOnly cookie & Bearer auth, RBAC
+│   ├── db.py            # MySQL pool, schema/seed bootstrap, view, SP, triggers
+│   ├── main.py          # FastAPI app, static mount, JSON /api/* endpoints
+│   └── web.py           # Jinja2 page routes & HTMX partial endpoints
+├── database/
+│   ├── schema.sql       # 20 normalized InnoDB tables
+│   └── seed.sql         # Initial roles, departments, evidence types & demo users
+├── static/
+│   ├── icon.svg
+│   └── uploads/
+├── templates/           # Jinja2 pages & HTMX partials
+├── pyproject.toml       # uv project & dependencies
+└── uv.lock              # Locked dependency graph
+```
 
 ---
 
-## Installation & Setup Instructions
+## Installation & Setup
 
-To run this application locally:
-
-### 1. Setup MySQL Database
-Ensure MySQL Server is running on your local machine. Log into your MySQL console and execute:
-```sql
-CREATE DATABASE forensic_management_system;
-```
-
-### 2. Configure Environment (`.env`)
-Create a `.env` file in the root directory (you can copy `.env.example`) and fill in your local MySQL credentials:
-```env
-DB_HOST=localhost
-DB_PORT=3306
-DB_NAME=forensic_management_system
-DB_USER=root
-DB_PASSWORD=your_mysql_password
-```
-
-### 3. Install Dependencies
-In the root directory, install all Node.js and Python packages:
-```bash
-# Install Next.js frontend package dependencies
-npm install
-
-# Setup Python Virtual Environment and install packages
-cd backend
-python -m venv venv
-venv\Scripts\pip install -r requirements.txt
-cd ..
-```
-
-### 4. Start Development Servers
-Run the unified dev command to launch both Next.js and the FastAPI server concurrently:
-```bash
-npm run dev
-```
-
-> **Note:** The database schema is lazily bootstrapped. On the first API call, the system will programmatically read `schema.sql` and `seed.sql` to construct the tables, views, stored procedures, triggers, and populate demo accounts.
+1. **Create MySQL Database** (ensure MySQL is running on `localhost:3306`):
+   ```sql
+   CREATE DATABASE forensic_management_system;
+   ```
+2. **Configure `.env`**:
+   Copy `.env.example` to `.env` and set `DB_PASSWORD` (and optionally `JWT_SECRET`).
+3. **Sync Dependencies with `uv`**:
+   ```bash
+   uv sync
+   ```
+4. **Run the Application**:
+   ```bash
+   uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+   ```
+   Open `http://127.0.0.1:8000` in your browser.
 
 ---
 
 ## Initial Demo Accounts
 
-Use these credentials to sign in:
 * **Administrator**: `admin@forensics.gov` / `admin123`
 * **Lead Investigator**: `investigator@forensics.gov` / `investigator123`
 * **Lab Analyst**: `analyst@forensics.gov` / `analyst123`

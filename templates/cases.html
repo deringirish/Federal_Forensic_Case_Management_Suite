@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Dossiers &amp; Cases — Forensic Custody Hub{% endblock %}
+
+{% block content %}
+<div x-data="{ showAddModal: false }" class="space-y-6">
+  <!-- Header -->
+  <div class="flex justify-between items-center">
+    <div>
+      <h1 class="text-2xl font-black text-slate-900 tracking-tight">Active Case Portfolios</h1>
+      <p class="text-slate-500 text-xs mt-1 font-medium uppercase tracking-wider">Secured Investigative Files &amp; Catalogs</p>
+    </div>
+    <button @click="showAddModal = true"
+      class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-2xl text-xs transition-all shadow-md flex items-center gap-2 cursor-pointer">
+      <i data-lucide="plus" class="w-4 h-4"></i>
+      <span>New Case File</span>
+    </button>
+  </div>
+
+  <!-- Query Ribbon (HTMX live filter) -->
+  <form hx-get="/cases/list" hx-trigger="keyup changed delay:250ms from:input, change from:select" hx-target="#cases-grid"
+    class="bg-white border border-slate-200 rounded-3xl p-4 shadow-sm flex flex-col md:flex-row gap-4">
+    <div class="flex-1 relative">
+      <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+        <i data-lucide="search" class="w-4 h-4 text-indigo-500"></i>
+      </span>
+      <input type="text" name="q" value="{{ q }}" placeholder="Search cases by case number, title, type..."
+        class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 rounded-2xl text-slate-800 placeholder-slate-400 text-xs font-semibold focus:outline-none transition-all shadow-inner" />
+    </div>
+    <div class="w-full md:w-48">
+      <select name="status" class="w-full px-3 py-2 border border-slate-200 rounded-2xl text-slate-700 text-xs bg-slate-50 focus:outline-none focus:bg-white">
+        <option value="">All Statuses</option>
+        <option value="Open" {% if status_filter == 'Open' %}selected{% endif %}>Open</option>
+        <option value="Under Investigation" {% if status_filter == 'Under Investigation' %}selected{% endif %}>Under Investigation</option>
+        <option value="Closed" {% if status_filter == 'Closed' %}selected{% endif %}>Closed</option>
+        <option value="Cold Case" {% if status_filter == 'Cold Case' %}selected{% endif %}>Cold Case</option>
+      </select>
+    </div>
+    <div class="w-full md:w-48">
+      <select name="priority" class="w-full px-3 py-2 border border-slate-200 rounded-2xl text-slate-700 text-xs bg-slate-50 focus:outline-none focus:bg-white">
+        <option value="">All Priorities</option>
+        <option value="Critical" {% if priority_filter == 'Critical' %}selected{% endif %}>Critical</option>
+        <option value="High" {% if priority_filter == 'High' %}selected{% endif %}>High</option>
+        <option value="Medium" {% if priority_filter == 'Medium' %}selected{% endif %}>Medium</option>
+        <option value="Low" {% if priority_filter == 'Low' %}selected{% endif %}>Low</option>
+      </select>
+    </div>
+  </form>
+
+  <!-- Cases Grid -->
+  <div id="cases-grid">
+    {% include "partials/cases_grid.html" %}
+  </div>
+
+  <!-- New Case Modal (Alpine.js) -->
+  <div x-show="showAddModal" x-cloak class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div @click.outside="showAddModal = false" class="bg-white rounded-3xl shadow-2xl w-full max-w-xl p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-4">
+        <h3 class="font-black text-slate-900 text-base">Open New Case File</h3>
+        <button type="button" @click="showAddModal = false" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form method="POST" action="/cases" class="space-y-4">
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Case Title</label>
+          <input type="text" name="title" required placeholder="e.g., Harbor Warehouse Burglary"
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Crime Type</label>
+            <select name="crime_type" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+              <option>Homicide</option>
+              <option>Cybercrime</option>
+              <option>Fraud</option>
+              <option>Robbery</option>
+              <option>Narcotics</option>
+              <option>Arson</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Priority</label>
+            <select name="priority" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+              <option>Low</option>
+              <option selected>Medium</option>
+              <option>High</option>
+              <option>Critical</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Lead Investigator</label>
+            <select name="lead_investigator" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+              {% for u in users %}
+              <option value="{{ u.user_id }}" {% if u.user_id == current_user.user_id %}selected{% endif %}>{{ u.first_name }} {{ u.last_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Incident Summary</label>
+          <textarea name="description" rows="2" placeholder="Initial investigative details..."
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:border-indigo-500"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 space-y-3">
+          <span class="text-[10px] font-black text-indigo-600 uppercase tracking-widest block">Primary Crime Scene</span>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Street Address</label>
+              <input type="text" name="scene_address" required placeholder="742 Dockside Ave"
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">City</label>
+              <input type="text" name="scene_city" value="Metro City"
+                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" @click="showAddModal = false" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow-md cursor-pointer">Create Case File</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

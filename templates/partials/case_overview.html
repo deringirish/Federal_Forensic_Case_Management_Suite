@@ -1,0 +1,95 @@
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Case Metadata Form -->
+  <div class="lg:col-span-2 bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+    <h3 class="font-black text-slate-900 text-sm">Dossier Details &amp; Status</h3>
+    <form method="POST" action="/cases/{{ case.case_id }}/update" class="space-y-4">
+      <div>
+        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Title</label>
+        <input type="text" name="title" value="{{ case.title }}" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Status</label>
+          <select name="status" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+            {% for s in ['Open', 'Under Investigation', 'Closed', 'Cold Case'] %}
+            <option value="{{ s }}" {% if case.status == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Priority</label>
+          <select name="priority" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+            {% for p in ['Low', 'Medium', 'High', 'Critical'] %}
+            <option value="{{ p }}" {% if case.priority == p %}selected{% endif %}>{{ p }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Classification</label>
+          <input type="text" name="crime_type" value="{{ case.crime_type }}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Lead Investigator</label>
+          <select name="lead_investigator" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+            {% for u in users %}
+            <option value="{{ u.user_id }}" {% if case.lead_investigator == u.user_id %}selected{% endif %}>{{ u.first_name }} {{ u.last_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Case Narrative</label>
+        <textarea name="description" rows="3" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">{{ case.description }}</textarea>
+      </div>
+      <div class="flex justify-end">
+        <button type="submit" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold cursor-pointer">Save Changes</button>
+      </div>
+    </form>
+
+    {% if scene %}
+    <div class="pt-4 border-t border-slate-100">
+      <span class="text-[10px] font-black text-indigo-600 uppercase tracking-wider block mb-2">Geolocated Crime Scene</span>
+      <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs space-y-1">
+        <p class="font-bold text-slate-800">{{ scene.address }}, {{ scene.city }} {{ scene.state }}</p>
+        <p class="text-slate-500">{{ scene.description }}</p>
+        <p class="font-mono text-[10px] text-slate-400">Coordinates: {{ scene.latitude }}, {{ scene.longitude }}</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Assigned Personnel (HTMX) -->
+  <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+    <h3 class="font-black text-slate-900 text-sm">Assigned Personnel</h3>
+    <form hx-post="/cases/{{ case.case_id }}/assignments" hx-target="#case-overview-panel" class="space-y-2.5">
+      <select name="user_id" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+        {% for u in users %}
+        <option value="{{ u.user_id }}">{{ u.first_name }} {{ u.last_name }} ({{ u.employee_id }})</option>
+        {% endfor %}
+      </select>
+      <div class="flex gap-2">
+        <input type="text" name="role_in_case" value="Investigator" placeholder="Role in case"
+          class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+        <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-indigo-600 text-white rounded-xl text-xs font-bold cursor-pointer">Assign</button>
+      </div>
+    </form>
+
+    <div class="space-y-2 pt-2">
+      {% for a in assignments %}
+      {% set u = user_map.get(a.user_id) %}
+      <div class="p-3 bg-slate-50 border border-slate-100 rounded-2xl flex justify-between items-center text-xs">
+        <div>
+          <span class="font-bold text-slate-800 block">{{ (u.first_name ~ ' ' ~ u.last_name) if u else ('User #' ~ a.user_id) }}</span>
+          <span class="text-[10px] text-indigo-600 font-semibold">{{ a.role_in_case }}</span>
+        </div>
+        <button hx-delete="/assignments/{{ a.assignment_id }}" hx-target="#case-overview-panel"
+          class="p-1 text-slate-400 hover:text-red-500 cursor-pointer">
+          <i data-lucide="trash" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+      {% else %}
+      <div class="text-center text-slate-400 text-xs py-6">No additional personnel assigned.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>

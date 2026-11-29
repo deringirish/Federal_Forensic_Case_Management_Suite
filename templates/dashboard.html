@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Hub — Forensic Custody Hub{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div>
+      <h1 class="text-2xl font-black text-slate-900 tracking-tight">Forensic Operations Control</h1>
+      <p class="text-slate-500 text-xs mt-1 font-medium uppercase tracking-wider">Telemetry &amp; Secured Database Loggers</p>
+    </div>
+    <a href="/cases" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-2xl text-xs transition-all shadow-lg hover:shadow-indigo-500/20 flex items-center gap-2">
+      <i data-lucide="plus" class="w-4 h-4"></i>
+      <span>Open New Case File</span>
+    </a>
+  </div>
+
+  <!-- Universal Search (HTMX) -->
+  <div class="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-sm">
+    <div class="relative">
+      <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
+        <i data-lucide="search" class="w-4 h-4 text-indigo-500"></i>
+      </span>
+      <input
+        type="text"
+        name="q"
+        hx-get="/search"
+        hx-trigger="keyup changed delay:250ms"
+        hx-target="#search-results"
+        placeholder="Search dossiers, evidence codes, barcodes, or classifications..."
+        class="w-full pl-11 pr-4 py-3 bg-slate-50 hover:bg-slate-100/50 border border-slate-200 focus:bg-white focus:border-indigo-500 rounded-2xl text-slate-800 placeholder-slate-400 text-xs font-semibold focus:outline-none transition-all shadow-inner"
+      />
+    </div>
+    <div id="search-results"></div>
+  </div>
+
+  <!-- KPI Stats Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
+    <div class="bg-gradient-to-br from-indigo-500 to-indigo-600 p-5 rounded-3xl text-white shadow-lg shadow-indigo-500/10 flex items-center justify-between">
+      <div>
+        <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-100 block">Total Dossiers</span>
+        <span class="text-3xl font-black mt-1 block">{{ total_cases }}</span>
+      </div>
+      <div class="p-3.5 bg-white/10 rounded-2xl text-white">
+        <i data-lucide="briefcase" class="w-6 h-6"></i>
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 p-5 rounded-3xl shadow-sm flex items-center justify-between">
+      <div>
+        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Active Inquiries</span>
+        <span class="text-3xl font-black text-slate-900 mt-1 block">{{ active_cases }}</span>
+      </div>
+      <div class="p-3.5 bg-blue-50 rounded-2xl text-blue-500">
+        <i data-lucide="check-circle" class="w-6 h-6"></i>
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 p-5 rounded-3xl shadow-sm flex items-center justify-between">
+      <div>
+        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Logged Evidence</span>
+        <span class="text-3xl font-black text-slate-900 mt-1 block">{{ total_evidence }}</span>
+      </div>
+      <div class="p-3.5 bg-emerald-50 rounded-2xl text-emerald-500">
+        <i data-lucide="file-search" class="w-6 h-6"></i>
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 p-5 rounded-3xl shadow-sm flex items-center justify-between">
+      <div>
+        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Integrity Sealed</span>
+        <span class="text-3xl font-black text-slate-900 mt-1 block">{{ sealed_evidence }}</span>
+      </div>
+      <div class="p-3.5 bg-orange-50 rounded-2xl text-orange-500">
+        <i data-lucide="shield" class="w-6 h-6"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart & Audit Activity Log -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 bg-white border border-slate-200 p-6 rounded-3xl shadow-sm space-y-4">
+      <div>
+        <h3 class="font-bold text-slate-900 text-sm">Case Status Analysis</h3>
+        <p class="text-slate-400 text-[10px] font-medium uppercase mt-0.5">Real-time status metrics visualization</p>
+      </div>
+      <div class="h-64 w-full">
+        {% if chart_labels %}
+        <canvas id="caseStatusChart"></canvas>
+        {% else %}
+        <div class="h-full flex items-center justify-center text-slate-400 text-xs">No case data available.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm flex flex-col">
+      <div>
+        <h3 class="font-bold text-slate-900 text-sm">Audit Activity Log</h3>
+        <p class="text-slate-400 text-[10px] font-medium uppercase mt-0.5">Immutable audit log entries</p>
+      </div>
+      <div class="mt-4 space-y-2.5 overflow-y-auto max-h-64 pr-1">
+        {% for log in audit_logs %}
+        <div class="p-3 bg-slate-50 border border-slate-100 rounded-2xl text-xs">
+          <div class="flex justify-between items-center gap-2">
+            <span class="font-bold text-slate-800 truncate">{{ log.action }}</span>
+            <span class="font-mono text-[9px] text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-lg shrink-0">{{ log.table_name }}</span>
+          </div>
+          <span class="text-[10px] text-slate-400 block mt-1">{{ log.timestamp[:19] if log.timestamp else '' }}</span>
+        </div>
+        {% else %}
+        <div class="text-center text-slate-400 text-xs py-8">No audit activity recorded yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if chart_labels %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const ctx = document.getElementById('caseStatusChart');
+    if (!ctx || !window.Chart) return;
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: {{ chart_labels | tojson }},
+        datasets: [{
+          label: 'Cases',
+          data: {{ chart_values | tojson }},
+          backgroundColor: ['#6366f1', '#3b82f6', '#10b981', '#f59e0b'],
+          borderRadius: 8,
+          maxBarThickness: 48
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0, color: '#94a3b8', font: { size: 10 } } },
+          x: { ticks: { color: '#64748b', font: { size: 11, weight: 'bold' } }, grid: { display: false } }
+        }
+      }
+    });
+  });
+</script>
+{% endif %}
+{% endblock %}

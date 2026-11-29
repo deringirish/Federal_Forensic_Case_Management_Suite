@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}User Accounts — Forensic Custody Hub{% endblock %}
+
+{% block content %}
+<div x-data="{ showAddModal: false, search: '' }" class="space-y-6">
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div>
+      <h1 class="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+        <i data-lucide="users" class="w-5 h-5 text-indigo-600"></i>
+        <span>User Accounts &amp; Credentials</span>
+      </h1>
+      <p class="text-slate-500 text-xs font-semibold uppercase tracking-wider mt-1">
+        Manage credentials, roles, and departmental assignments
+      </p>
+    </div>
+    {% if current_user.role_id == 1 %}
+    <button @click="showAddModal = true"
+      class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-2xl text-xs flex items-center gap-1.5 shadow-md cursor-pointer">
+      <i data-lucide="plus" class="w-4 h-4"></i>
+      <span>Add User Account</span>
+    </button>
+    {% endif %}
+  </div>
+
+  <div class="bg-white border border-slate-200 p-4 rounded-3xl shadow-sm flex items-center gap-3">
+    <i data-lucide="search" class="w-4 h-4 text-slate-400 shrink-0"></i>
+    <input type="text" x-model="search" placeholder="Search users by name, email, or employee ID..."
+      class="w-full bg-transparent text-slate-800 placeholder-slate-400 text-xs font-semibold focus:outline-none" />
+  </div>
+
+  <div id="users-grid">
+    {% include "partials/users_grid.html" %}
+  </div>
+
+  {% if current_user.role_id == 1 %}
+  <div x-show="showAddModal" x-cloak class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div @click.outside="showAddModal = false" class="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-6 space-y-4">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-4">
+        <h3 class="font-black text-slate-900 text-base">Provision Personnel Account</h3>
+        <button type="button" @click="showAddModal = false" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form hx-post="/users" hx-target="#users-grid" @htmx:after-request="showAddModal = false" class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">First Name</label>
+            <input type="text" name="first_name" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Last Name</label>
+            <input type="text" name="last_name" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Email</label>
+            <input type="email" name="email" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Phone</label>
+            <input type="text" name="phone" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Role</label>
+            <select name="role_id" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+              {% for r in roles %}
+              <option value="{{ r.role_id }}">{{ r.role_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Department</label>
+            <select name="department_id" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+              {% for d in departments %}
+              <option value="{{ d.department_id }}">{{ d.department_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Initial Password</label>
+            <input type="password" name="password" value="password123" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Employee ID (Optional)</label>
+            <input type="text" name="employee_id" placeholder="Auto-generated" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" @click="showAddModal = false" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold cursor-pointer">Create Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
