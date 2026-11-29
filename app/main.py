@@ -374,6 +374,8 @@ def update_case(case_id: int, body: CaseUpdate, current_user: dict = Depends(get
 
 @app.delete("/api/cases/{case_id}")
 def delete_case(case_id: int, current_user: dict = Depends(get_current_user)):
+    if current_user.get("role_id") not in (1, 2):
+        raise HTTPException(status_code=403, detail="Only Administrators or Investigators can delete cases.")
     if not get("SELECT * FROM cases WHERE case_id = %s", [case_id]):
         raise HTTPException(status_code=404, detail="Case not found")
     run_db("DELETE FROM cases WHERE case_id = %s", [case_id])

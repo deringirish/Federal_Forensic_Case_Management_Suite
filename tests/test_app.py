@@ -83,3 +83,10 @@ def test_non_admin_rbac_blocked(client):
         json={"first_name": "Test", "last_name": "User", "email": "test@forensics.gov"},
     )
     assert res.status_code == 403
+
+    ev_del = client.delete(
+        "/evidence/1",
+        cookies={"fms_session": inv_token},
+        headers={"Origin": "http://testserver", "Host": "testserver"},
+    )
+    assert ev_del.status_code == 403

@@ -264,6 +264,8 @@ def create_case_web(
 @router.delete("/cases/{case_id}", response_class=HTMLResponse)
 def delete_case_web(request: Request, case_id: int, user: Optional[dict] = Depends(get_optional_web_user)):
     _require_web_user(user)
+    if user.get("role_id") not in (1, 2):
+        raise HTTPException(status_code=403, detail="Only Administrators or Investigators can delete cases.")
     if get("SELECT case_id FROM cases WHERE case_id = %s", [case_id]):
         run_db("DELETE FROM cases WHERE case_id = %s", [case_id])
         log_action(user["user_id"], "DELETE_CASE", "cases", case_id)
@@ -749,6 +751,8 @@ def update_evidence_web(
 @router.delete("/evidence/{evidence_id}", response_class=HTMLResponse)
 def delete_evidence_web(request: Request, evidence_id: int, case_id: Optional[int] = None, user: Optional[dict] = Depends(get_optional_web_user)):
     _require_web_user(user)
+    if user.get("role_id") != 1:
+        raise HTTPException(status_code=403, detail="Administrator privileges required to delete evidence records.")
     item = get("SELECT * FROM evidence WHERE evidence_id = %s", [evidence_id])
     if item:
         run_db("DELETE FROM evidence WHERE evidence_id = %s", [evidence_id])
